@@ -72,7 +72,7 @@ start_database() {
     docker run -d \
       --name "$DB_CONTAINER" \
       --network "$NETWORK_NAME" \
-      -v "${VOLUME_NAME}:/var/lib/postgresql/data" \
+      -v "${VOLUME_NAME}:/var/lib/postgresql" \
       -e POSTGRES_USER \
       -e POSTGRES_PASSWORD \
       -e POSTGRES_DB \
