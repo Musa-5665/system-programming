@@ -81,6 +81,23 @@ start_database() {
   fi
 }
 
+# Wait until PostgreSQL accepts connections (max 30 tries, 2 seconds apart)
+wait_for_database() {
+  local i
+  for i in $(seq 1 30); do
+    if docker exec "$DB_CONTAINER" pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB" >/dev/null 2>&1; then
+      log "Database is ready"
+      return 0
+    fi
+    log "Waiting for database... (${i}/30)"
+    sleep 2
+  done
+
+  log "ERROR: database did not become ready in time. Last logs:"
+  docker logs --tail 20 "$DB_CONTAINER" || true
+  exit 1
+}
+
 main() {
   check_docker
   load_env
@@ -89,6 +106,7 @@ main() {
   create_network
   create_volume
   start_database
+  wait_for_database
 
   # TODO (Week 2): build C++ application image
   # TODO (Week 2): run application container on the same network
