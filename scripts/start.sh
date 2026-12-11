@@ -29,13 +29,45 @@ load_env() {
   set +a
 }
 
+check_docker() {
+  if ! command -v docker >/dev/null 2>&1; then
+    log "ERROR: docker is not installed"
+    exit 1
+  fi
+  if ! docker info >/dev/null 2>&1; then
+    log "ERROR: cannot connect to the docker daemon (is docker running?)"
+    exit 1
+  fi
+}
+
+# Create the private bridge network if it does not exist
+create_network() {
+  if docker network inspect "$NETWORK_NAME" >/dev/null 2>&1; then
+    log "Network ${NETWORK_NAME} already exists"
+  else
+    docker network create "$NETWORK_NAME" >/dev/null
+    log "Created network ${NETWORK_NAME}"
+  fi
+}
+
+# Create the named volume for database data if it does not exist
+create_volume() {
+  if docker volume inspect "$VOLUME_NAME" >/dev/null 2>&1; then
+    log "Volume ${VOLUME_NAME} already exists"
+  else
+    docker volume create "$VOLUME_NAME" >/dev/null
+    log "Created volume ${VOLUME_NAME}"
+  fi
+}
+
 main() {
+  check_docker
   load_env
   log "Environment loaded (network=${NETWORK_NAME}, volume=${VOLUME_NAME})"
 
-  # TODO (Week 2): create network and volume (idempotent)
-  # TODO (Week 2): start PostgreSQL container
-  # TODO (Week 2): wait for database with pg_isready
+  create_network
+  create_volume
+
   # TODO (Week 2): build C++ application image
   # TODO (Week 2): run application container on the same network
 }
