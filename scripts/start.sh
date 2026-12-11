@@ -60,6 +60,27 @@ create_volume() {
   fi
 }
 
+# Start the PostgreSQL container (reuse it if it already exists)
+start_database() {
+  if [ -n "$(docker ps -q --filter "name=^${DB_CONTAINER}$")" ]; then
+    log "Container ${DB_CONTAINER} is already running"
+  elif [ -n "$(docker ps -aq --filter "name=^${DB_CONTAINER}$")" ]; then
+    docker start "$DB_CONTAINER" >/dev/null
+    log "Started existing container ${DB_CONTAINER}"
+  else
+    # No -p option: the database is only reachable inside the private network
+    docker run -d \
+      --name "$DB_CONTAINER" \
+      --network "$NETWORK_NAME" \
+      -v "${VOLUME_NAME}:/var/lib/postgresql/data" \
+      -e POSTGRES_USER \
+      -e POSTGRES_PASSWORD \
+      -e POSTGRES_DB \
+      "$POSTGRES_IMAGE" >/dev/null
+    log "Created container ${DB_CONTAINER} (${POSTGRES_IMAGE})"
+  fi
+}
+
 main() {
   check_docker
   load_env
@@ -67,6 +88,7 @@ main() {
 
   create_network
   create_volume
+  start_database
 
   # TODO (Week 2): build C++ application image
   # TODO (Week 2): run application container on the same network
