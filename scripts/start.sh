@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# start.sh - Start the SIS environment (skeleton, completed in Week 2)
+# start.sh - Start the SIS environment (network, volume, database, app)
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -72,7 +72,7 @@ start_database() {
     docker run -d \
       --name "$DB_CONTAINER" \
       --network "$NETWORK_NAME" \
-      -v "${VOLUME_NAME}:/var/lib/postgresql/data" \
+      -v "${VOLUME_NAME}:/var/lib/postgresql" \
       -e POSTGRES_USER \
       -e POSTGRES_PASSWORD \
       -e POSTGRES_DB \
@@ -98,6 +98,30 @@ wait_for_database() {
   exit 1
 }
 
+# Build the C++ application image (docker cache keeps this fast)
+build_app_image() {
+  log "Building image ${APP_IMAGE}:latest"
+  docker build -t "${APP_IMAGE}:latest" "$PROJECT_ROOT"
+  log "Built image ${APP_IMAGE}:latest"
+}
+
+# Run the application container once on the same network
+run_app_container() {
+  # Remove an old app container first so the name is free
+  if docker container inspect "$APP_CONTAINER" >/dev/null 2>&1; then
+    docker rm -f "$APP_CONTAINER" >/dev/null
+    log "Removed old container ${APP_CONTAINER}"
+  fi
+
+  log "Running container ${APP_CONTAINER}"
+  docker run --rm \
+    --name "$APP_CONTAINER" \
+    --network "$NETWORK_NAME" \
+    --env-file "$ENV_FILE" \
+    "${APP_IMAGE}:latest"
+  log "Container ${APP_CONTAINER} finished"
+}
+
 main() {
   check_docker
   load_env
@@ -107,9 +131,8 @@ main() {
   create_volume
   start_database
   wait_for_database
-
-  # TODO (Week 2): build C++ application image
-  # TODO (Week 2): run application container on the same network
+  build_app_image
+  run_app_container
 }
 
 main "$@"
