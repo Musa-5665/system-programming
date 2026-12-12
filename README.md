@@ -16,7 +16,9 @@ Course project: System Programming (individual term project).
 C++, PostgreSQL, libpqxx, Docker, Bash, GitHub Actions
 
 ## Docker Hub
-> Link will be added after the first image push.
+https://hub.docker.com/r/1musa/sis-project-app
+
+`docker pull 1musa/sis-project-app:v0.1`
 
 ## Documentation
 - [Installation](INSTALL.md)
