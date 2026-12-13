@@ -105,3 +105,24 @@ std::string update_student(pqxx::connection& conn, const Student& changes) {
         return "Could not update the student";
     }
 }
+
+std::string delete_student(pqxx::connection& conn, int id) {
+    try {
+        pqxx::work txn(conn);
+        pqxx::result result = txn.exec_params("DELETE FROM students WHERE id = $1", id);
+        if (result.affected_rows() == 0) {
+            // Nothing was deleted, so there is nothing to commit
+            Logger::error("Delete failed, student " + std::to_string(id) + " not found");
+            return "Student not found";
+        }
+        txn.commit();
+        Logger::info("Deleted student " + std::to_string(id));
+        return "";
+    } catch (const pqxx::sql_error& e) {
+        Logger::error("Delete failed, SQL error: " + std::string(e.what()));
+        return "Database error while deleting the student";
+    } catch (const std::exception& e) {
+        Logger::error("Delete failed: " + std::string(e.what()));
+        return "Could not delete the student";
+    }
+}

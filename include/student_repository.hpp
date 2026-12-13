@@ -19,4 +19,8 @@ std::vector<Student> list_students(pqxx::connection& conn);
 // not changed. Returns an empty string on success, otherwise an error message.
 std::string update_student(pqxx::connection& conn, const Student& changes);
 
+// Deletes the student with this id. Returns an empty string on success,
+// otherwise an error message.
+std::string delete_student(pqxx::connection& conn, int id);
+
 #endif

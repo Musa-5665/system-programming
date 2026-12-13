@@ -19,10 +19,12 @@ void print_usage() {
               << "  sis add --id N --name X --surname X --dept X --email X\n"
               << "  sis list\n"
               << "  sis update --id N [--name X] [--surname X] [--dept X] [--email X]\n"
+              << "  sis delete --id N\n"
               << "  sis help\n"
               << "\n"
-              << "Example:\n"
-              << "  sis update --id 1001 --email ali.yilmaz@school.edu\n";
+              << "Examples:\n"
+              << "  sis update --id 1001 --email ali.yilmaz@school.edu\n"
+              << "  sis delete --id 1001\n";
 }
 
 // Reads "--key value" pairs starting at argv[2] into the options map.
@@ -181,6 +183,43 @@ int run_update(int argc, char* argv[]) {
     return 0;
 }
 
+int run_delete(int argc, char* argv[]) {
+    std::map<std::string, std::string> options;
+    std::string error = parse_options(argc, argv, options);
+
+    // Only --id is allowed and it is required
+    if (error.empty() && (options.count("--id") == 0 || options.size() != 1)) {
+        error = "delete needs exactly one option: --id N";
+    }
+    if (!error.empty()) {
+        Logger::error(error);
+        std::cerr << "Error: " << error << "\n\n";
+        print_usage();
+        return 1;
+    }
+
+    error = validate_id(options["--id"]);
+    if (!error.empty()) {
+        Logger::error("Invalid input: " + error);
+        std::cerr << "Error: " << error << "\n\n";
+        print_usage();
+        return 1;
+    }
+
+    int id = std::stoi(options["--id"]);
+
+    pqxx::connection conn(build_connection_string());
+    create_table(conn);
+
+    error = delete_student(conn, id);
+    if (!error.empty()) {
+        std::cerr << "Error: " << error << "\n";
+        return 1;
+    }
+    std::cout << "Student " << id << " deleted successfully.\n";
+    return 0;
+}
+
 int run_list(int argc) {
     if (argc > 2) {
         Logger::error("list does not take options");
@@ -241,6 +280,9 @@ int main(int argc, char* argv[]) {
         }
         if (command == "update") {
             return run_update(argc, argv);
+        }
+        if (command == "delete") {
+            return run_delete(argc, argv);
         }
 
         Logger::error("unknown command: " + command);
