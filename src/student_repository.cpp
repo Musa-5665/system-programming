@@ -26,3 +26,28 @@ std::string add_student(pqxx::connection& conn, const Student& student) {
         return "Could not add the student";
     }
 }
+
+std::vector<Student> list_students(pqxx::connection& conn) {
+    std::vector<Student> students;
+    try {
+        pqxx::work txn(conn);
+        pqxx::result rows = txn.exec(
+            "SELECT id, name, surname, department, email FROM students ORDER BY id");
+        txn.commit();
+
+        for (const auto& row : rows) {
+            Student s;
+            s.id = row[0].as<int>();
+            s.name = row[1].c_str();
+            s.surname = row[2].c_str();
+            s.department = row[3].c_str();
+            s.email = row[4].c_str();
+            students.push_back(s);
+        }
+    } catch (const std::exception& e) {
+        Logger::error("List failed: " + std::string(e.what()));
+        throw;
+    }
+    Logger::info("Listed " + std::to_string(students.size()) + " students");
+    return students;
+}
