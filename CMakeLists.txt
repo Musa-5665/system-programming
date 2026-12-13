@@ -12,6 +12,7 @@ add_library(sis_core STATIC
     src/logger.cpp
     src/validator.cpp
     src/database.cpp
+    src/student_repository.cpp
 )
 target_include_directories(sis_core PUBLIC include ${PQXX_INCLUDE_DIRS})
 target_link_libraries(sis_core PUBLIC ${PQXX_LIBRARIES})
