@@ -51,3 +51,57 @@ std::vector<Student> list_students(pqxx::connection& conn) {
     Logger::info("Listed " + std::to_string(students.size()) + " students");
     return students;
 }
+
+std::string update_student(pqxx::connection& conn, const Student& changes) {
+    try {
+        pqxx::work txn(conn);
+
+        // 1. Read the current row
+        pqxx::result rows = txn.exec_params(
+            "SELECT id, name, surname, department, email FROM students WHERE id = $1",
+            changes.id);
+        if (rows.empty()) {
+            Logger::error("Update failed, student " + std::to_string(changes.id) + " not found");
+            return "Student not found";
+        }
+
+        Student student;
+        student.id = changes.id;
+        student.name = rows[0][1].c_str();
+        student.surname = rows[0][2].c_str();
+        student.department = rows[0][3].c_str();
+        student.email = rows[0][4].c_str();
+
+        // 2. Replace only the fields that were given
+        if (!changes.name.empty()) {
+            student.name = changes.name;
+        }
+        if (!changes.surname.empty()) {
+            student.surname = changes.surname;
+        }
+        if (!changes.department.empty()) {
+            student.department = changes.department;
+        }
+        if (!changes.email.empty()) {
+            student.email = changes.email;
+        }
+
+        // 3. Write the row back
+        txn.exec_params(
+            "UPDATE students SET name = $2, surname = $3, department = $4, email = $5 "
+            "WHERE id = $1",
+            student.id, student.name, student.surname, student.department, student.email);
+        txn.commit();
+        Logger::info("Updated student " + std::to_string(student.id));
+        return "";
+    } catch (const pqxx::unique_violation& e) {
+        Logger::error("Update failed, duplicate email: " + std::string(e.what()));
+        return "A student with this email already exists";
+    } catch (const pqxx::sql_error& e) {
+        Logger::error("Update failed, SQL error: " + std::string(e.what()));
+        return "Database error while updating the student";
+    } catch (const std::exception& e) {
+        Logger::error("Update failed: " + std::string(e.what()));
+        return "Could not update the student";
+    }
+}
