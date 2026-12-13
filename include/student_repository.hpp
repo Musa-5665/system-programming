@@ -15,4 +15,12 @@ std::string add_student(pqxx::connection& conn, const Student& student);
 // Returns all students ordered by id. Throws on database errors.
 std::vector<Student> list_students(pqxx::connection& conn);
 
+// Updates the student with changes.id. Empty fields in changes are
+// not changed. Returns an empty string on success, otherwise an error message.
+std::string update_student(pqxx::connection& conn, const Student& changes);
+
+// Deletes the student with this id. Returns an empty string on success,
+// otherwise an error message.
+std::string delete_student(pqxx::connection& conn, int id);
+
 #endif
