@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# sis - Run one command of the SIS app in a container
+# Usage: ./sis list
+#        ./sis add --id 1001 --name Ali --surname Yilmaz --dept CSE --email ali@school.edu
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_ROOT="$SCRIPT_DIR"
+ENV_FILE="${PROJECT_ROOT}/.env"
+
+log() {
+  echo "[sis] $*"
+}
+
+load_env() {
+  if [ ! -f "$ENV_FILE" ]; then
+    log ".env not found. Run: cp .env.example .env"
+    exit 1
+  fi
+  set -a
+  # shellcheck disable=SC1090
+  source "$ENV_FILE"
+  set +a
+}
+
+check_database() {
+  if [ -z "$(docker ps -q --filter "name=^${DB_CONTAINER}$")" ]; then
+    log "database is not running, run ./scripts/start.sh first"
+    exit 1
+  fi
+}
+
+main() {
+  load_env
+  check_database
+
+  # The app writes its log file into this folder
+  mkdir -p "${PROJECT_ROOT}/logs"
+
+  docker run --rm \
+    --network "$NETWORK_NAME" \
+    --env-file "$ENV_FILE" \
+    --user "$(id -u):$(id -g)" \
+    -v "${PROJECT_ROOT}/logs:/app/logs" \
+    "${APP_IMAGE}:latest" "$@"
+}
+
+main "$@"
