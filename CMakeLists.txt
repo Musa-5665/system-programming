@@ -27,3 +27,8 @@ add_executable(unit_tests tests/unit_tests.cpp)
 target_include_directories(unit_tests PRIVATE tests)
 target_link_libraries(unit_tests PRIVATE sis_core)
 add_test(NAME unit_tests COMMAND unit_tests)
+
+add_executable(integration_tests tests/integration_tests.cpp)
+target_include_directories(integration_tests PRIVATE tests)
+target_link_libraries(integration_tests PRIVATE sis_core)
+add_test(NAME integration_tests COMMAND integration_tests)
